@@ -9,7 +9,6 @@
 [ext_resource type="Script" path="res://scripts/object_spawner.gd" id="7_spawner"]
 [ext_resource type="Script" path="res://scripts/spawn_connector.gd" id="8_connector"]
 [ext_resource type="Script" path="res://scripts/texture_billboard.gd" id="9_billboard"]
-[ext_resource type="Script" path="res://scripts/contour_extractor.gd" id="10_contour"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.25, 0.47, 0.82, 1)
@@ -97,9 +96,3 @@ script = ExtResource("7_spawner")
 [node name="SpawnConnector" type="Node" parent="."]
 script = ExtResource("8_connector")
 
-[node name="RoseContour" type="Node3D" parent="."]
-script = ExtResource("10_contour")
-texture_path = "res://textures/rose-flower-hand-drawn-contour-line-vector-abstract-floral-in-a-trendy-minimalist-style-2DA1TJN.jpg"
-model_scale = 8.0
-line_thickness = 0.15
-spawn_position = Vector3(5, 0, 10)
