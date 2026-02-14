@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draw to Spawn</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 35px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+            max-width: 520px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+
+        .powered-by {
+            text-align: center;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        .powered-by span {
+            background: linear-gradient(90deg, #d97706, #ea580c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 600;
+        }
+
+        .canvas-container {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        #drawCanvas {
+            display: block;
+            width: 100%;
+            height: 350px;
+            background: white;
+            border-radius: 12px;
+            cursor: crosshair;
+            touch-action: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        #clearBtn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        #clearBtn:hover {
+            background: #e0e0e0;
+            transform: translateY(-1px);
+        }
+
+        #submitBtn {
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            color: white;
+        }
+
+        #submitBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(15, 52, 96, 0.4);
+        }
+
+        #submitBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            text-align: center;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .result-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1a1a2e;
+            text-transform: capitalize;
+        }
+
+        .result-value.loading {
+            font-size: 18px;
+            color: #666;
+        }
+
+        .confidence {
+            font-size: 14px;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.connected .status-dot {
+            background: #28a745;
+        }
+
+        .status.disconnected {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.disconnected .status-dot {
+            background: #ffc107;
+        }
+
+        .status.spawned {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status.spawned .status-dot {
+            background: #007bff;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.error .status-dot {
+            background: #dc3545;
+        }
+
+        .hints {
+            text-align: center;
+            color: #888;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .hints strong {
+            color: #555;
+        }
+
+        .object-icons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .object-icon {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .object-icon:hover {
+            background: #e0e0e0;
+            transform: scale(1.05);
+        }
+
+        .brush-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .brush-size {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .brush-size input {
+            width: 80px;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 6px;
+        }
+
+        .color-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border-color: #333;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Draw to Spawn</h1>
+        <p class="subtitle">Draw an object and watch it appear in the grassfield!</p>
+        <p class="powered-by">Powered by <span>Claude Vision</span></p>
+
+        <div id="statusBar" class="status disconnected">
+            <div class="status-dot"></div>
+            <span>Checking game connection...</span>
+        </div>
+
+        <div class="brush-controls">
+            <div class="brush-size">
+                <span>Brush:</span>
+                <input type="range" id="brushSize" min="2" max="20" value="6">
+            </div>
+            <div class="color-picker">
+                <div class="color-btn active" style="background: #333" data-color="#333"></div>
+                <div class="color-btn" style="background: #e74c3c" data-color="#e74c3c"></div>
+                <div class="color-btn" style="background: #3498db" data-color="#3498db"></div>
+                <div class="color-btn" style="background: #2ecc71" data-color="#2ecc71"></div>
+                <div class="color-btn" style="background: #f39c12" data-color="#f39c12"></div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="drawCanvas"></canvas>
+        </div>
+
+        <div class="buttons">
+            <button id="clearBtn">🗑️ Clear</button>
+            <button id="submitBtn">✨ Identify & Spawn</button>
+        </div>
+
+        <div class="result">
+            <div class="result-label">Detected Object</div>
+            <div class="result-value" id="resultValue">Draw something!</div>
+            <div class="confidence" id="confidenceValue"></div>
+        </div>
+
+        <div class="hints">
+            <strong>Try drawing:</strong>
+            <div class="object-icons">
+                <span class="object-icon">☀️ Sun</span>
+                <span class="object-icon">🌳 Tree</span>
+                <span class="object-icon">🌸 Flower</span>
+                <span class="object-icon">☁️ Cloud</span>
+                <span class="object-icon">⛰️ Mountain</span>
+                <span class="object-icon">🐦 Bird</span>
+                <span class="object-icon">🏠 House</span>
+                <span class="object-icon">🌙 Moon</span>
+                <span class="object-icon">🦋 Butterfly</span>
+                <span class="object-icon">🌈 Rainbow</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('drawCanvas');
+        const ctx = canvas.getContext('2d');
+        const clearBtn = document.getElementById('clearBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const resultValue = document.getElementById('resultValue');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const statusBar = document.getElementById('statusBar');
+        const brushSizeInput = document.getElementById('brushSize');
+        const colorBtns = document.querySelectorAll('.color-btn');
+
+        let isDrawing = false;
+        let brushSize = 6;
+        let brushColor = '#333';
+        let lastX = 0;
+        let lastY = 0;
+
+        // Set canvas size
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            clearCanvas();
+        }
+
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Brush size
+        brushSizeInput.addEventListener('input', (e) => {
+            brushSize = parseInt(e.target.value);
+        });
+
+        // Color picker
+        colorBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                colorBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                brushColor = btn.dataset.color;
+            });
+        });
+
+        // Check Godot connection
+        async function checkConnection() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+
+                if (data.godotConnected) {
+                    statusBar.innerHTML = '<div class="status-dot"></div><span>Connected to game!</span>';
+                    statusBar.className = 'status connected';
+                } else {
+                    statusBar.innerHTML = '<div class="status-dot"></div><span>Game not connected - Run Godot first</span>';
+                    statusBar.className = 'status disconnected';
+                }
+            } catch (e) {
+                statusBar.innerHTML = '<div class="status-dot"></div><span>Server not running - start with: node server.js</span>';
+                statusBar.className = 'status error';
+            }
+        }
+
+        checkConnection();
+        setInterval(checkConnection, 3000);
+
+        // Drawing functions
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            if (e.touches) {
+                return {
+                    x: e.touches[0].clientX - rect.left,
+                    y: e.touches[0].clientY - rect.top
+                };
+            }
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function startDrawing(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const pos = getPos(e);
+            lastX = pos.x;
+            lastY = pos.y;
+
+            // Draw initial dot
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, brushSize / 2, 0, Math.PI * 2);
+            ctx.fillStyle = brushColor;
+            ctx.fill();
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const pos = getPos(e);
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.strokeStyle = brushColor;
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            lastX = pos.x;
+            lastY = pos.y;
+        }
+
+        function stopDrawing(e) {
+            if (e) e.preventDefault();
+            isDrawing = false;
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseleave', stopDrawing);
+
+        // Touch events
+        canvas.addEventListener('touchstart', startDrawing);
+        canvas.addEventListener('touchmove', draw);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        // Clear canvas
+        clearBtn.addEventListener('click', () => {
+            clearCanvas();
+            resultValue.textContent = 'Draw something!';
+            resultValue.classList.remove('loading');
+            confidenceValue.textContent = '';
+        });
+
+        // Submit for recognition
+        submitBtn.addEventListener('click', async () => {
+            // Check if canvas is empty (simple check)
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const pixels = imageData.data;
+            let isEmpty = true;
+
+            for (let i = 0; i < pixels.length; i += 40) {
+                if (pixels[i] !== 255 || pixels[i + 1] !== 255 || pixels[i + 2] !== 255) {
+                    isEmpty = false;
+                    break;
+                }
+            }
+
+            if (isEmpty) {
+                resultValue.textContent = 'Draw something first!';
+                resultValue.classList.remove('loading');
+                confidenceValue.textContent = '';
+                return;
+            }
+
+            // Show loading state
+            submitBtn.disabled = true;
+            resultValue.textContent = 'Claude is analyzing...';
+            resultValue.classList.add('loading');
+            confidenceValue.textContent = '';
+
+            try {
+                // Get canvas as base64 image
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = 400;
+                tempCanvas.height = 400;
+                tempCtx.fillStyle = 'white';
+                tempCtx.fillRect(0, 0, 400, 400);
+                tempCtx.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, 400, 400);
+
+                const imageDataUrl = tempCanvas.toDataURL('image/png');
+
+                // Send to server for Claude recognition
+                const response = await fetch('/api/recognize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageDataUrl })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultValue.textContent = data.object;
+                    resultValue.classList.remove('loading');
+                    confidenceValue.textContent = `${Math.round(data.confidence * 100)}% confidence`;
+
+                    if (data.godotConnected) {
+                        statusBar.innerHTML = `<div class="status-dot"></div><span>Spawned ${data.object} in the world!</span>`;
+                        statusBar.className = 'status spawned';
+                    }
+                } else {
+                    resultValue.textContent = 'Recognition failed';
+                    resultValue.classList.remove('loading');
+                    confidenceValue.textContent = data.error || 'Unknown error';
+                }
+            } catch (error) {
+                resultValue.textContent = 'Error';
+                resultValue.classList.remove('loading');
+                confidenceValue.textContent = error.message;
+                statusBar.innerHTML = '<div class="status-dot"></div><span>Server error</span>';
+                statusBar.className = 'status error';
+            }
+
+            submitBtn.disabled = false;
+        });
+    </script>
+</body>
+</html>

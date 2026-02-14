@@ -1,0 +1,13 @@
+{
+  "name": "draw-to-spawn",
+  "version": "1.0.0",
+  "description": "Draw objects and spawn them in Godot using Claude Vision",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.52.0",
+    "ws": "^8.16.0"
+  }
+}
